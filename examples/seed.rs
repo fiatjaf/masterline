@@ -10,9 +10,12 @@
 //! cargo run --release --example seed -- --port 6881 --public-ip 198.51.100.20 \
 //!     --bootstrap 203.0.113.10:6881
 //! ```
+//!
+//! It prints routing-table changes and how many records it currently stores.
 
+use std::collections::HashSet;
 use std::net::Ipv4Addr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use clap::Parser;
 use dht::Dht;
@@ -32,6 +35,10 @@ struct Cli {
     /// Existing seed nodes to bootstrap from, comma-separated.
     #[arg(long, value_delimiter = ',')]
     bootstrap: Vec<String>,
+
+    /// Seconds between peer and storage statistics.
+    #[arg(long, default_value_t = 60)]
+    stats_interval: u64,
 }
 
 fn main() -> Result<()> {
@@ -73,7 +80,52 @@ fn main() -> Result<()> {
 
     println!("seed node running, press Ctrl-C to stop");
 
+    let start = Instant::now();
+    let mut known_peers = HashSet::new();
+    let interval = Duration::from_secs(cli.stats_interval.max(1));
+
     loop {
-        std::thread::sleep(Duration::from_secs(3600));
+        print_status(&dht, &mut known_peers, start);
+        std::thread::sleep(interval);
     }
+}
+
+fn print_status(dht: &Dht, known_peers: &mut HashSet<String>, start: Instant) {
+    let peers = dht.to_bootstrap().into_iter().collect::<HashSet<_>>();
+
+    for peer in peers.difference(known_peers) {
+        println!(
+            "[{:>7.1}s] peer joined: {peer}",
+            start.elapsed().as_secs_f64()
+        );
+    }
+
+    for peer in known_peers.difference(&peers) {
+        println!(
+            "[{:>7.1}s] peer left:   {peer}",
+            start.elapsed().as_secs_f64()
+        );
+    }
+
+    *known_peers = peers;
+
+    let info = dht.info();
+    let stats = info.storage_stats();
+    let dht_size = info.dht_size_estimate().size;
+
+    println!(
+        "[{:>7.1}s] routing nodes: {} (signed peers table: {}), dht size estimate: {} | \
+         stored: {} immutable + {} mutable values, {} peers in {} infohashes, \
+         {} signed peers in {} infohashes",
+        start.elapsed().as_secs_f64(),
+        info.routing_table_size(),
+        info.signed_peers_routing_table_size(),
+        dht_size,
+        stats.immutable_values,
+        stats.mutable_values,
+        stats.peers,
+        stats.peer_info_hashes,
+        stats.signed_peers,
+        stats.signed_peer_info_hashes,
+    );
 }

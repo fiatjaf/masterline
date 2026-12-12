@@ -156,6 +156,36 @@ impl Server {
         self.filter.allow_request(request, from)
     }
 
+    /// Number of immutable values currently stored.
+    pub(crate) fn immutable_values_len(&self) -> usize {
+        self.immutable_values.len()
+    }
+
+    /// Number of mutable values currently stored.
+    pub(crate) fn mutable_values_len(&self) -> usize {
+        self.mutable_values.len()
+    }
+
+    /// Number of info hashes with announced peers.
+    pub(crate) fn peers_info_hashes_len(&self) -> usize {
+        self.peers.info_hashes_len()
+    }
+
+    /// Total number of announced peers.
+    pub(crate) fn peers_len(&self) -> usize {
+        self.peers.peers_len()
+    }
+
+    /// Number of info hashes with announced signed peers.
+    pub(crate) fn signed_peers_info_hashes_len(&self) -> usize {
+        self.signed_peers.info_hashes_len()
+    }
+
+    /// Total number of announced signed peers.
+    pub(crate) fn signed_peers_len(&self) -> usize {
+        self.signed_peers.peers_len()
+    }
+
     /// Returns an optional response or an error for an allowed request.
     ///
     /// Passed to the Rpc to send back to the requester.

@@ -41,6 +41,16 @@ impl PeersStore {
         }
     }
 
+    /// Returns the number of info hashes with announced peers.
+    pub(crate) fn info_hashes_len(&self) -> usize {
+        self.info_hashes.len()
+    }
+
+    /// Returns the total number of announced peers across all info hashes.
+    pub(crate) fn peers_len(&self) -> usize {
+        self.info_hashes.iter().map(|(_, peers)| peers.len()).sum()
+    }
+
     /// Returns a random set of peers per an info hash.
     pub(crate) fn get_random_peers(&mut self, info_hash: &Id) -> Option<Vec<SocketAddrV4>> {
         if let Some(info_hash_lru) = self.info_hashes.get(info_hash) {

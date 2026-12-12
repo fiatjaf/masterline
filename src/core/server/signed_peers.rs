@@ -39,6 +39,16 @@ impl SignedPeersStore {
         }
     }
 
+    /// Returns the number of info hashes with announced signed peers.
+    pub(crate) fn info_hashes_len(&self) -> usize {
+        self.info_hashes.len()
+    }
+
+    /// Returns the total number of signed peers across all info hashes.
+    pub(crate) fn peers_len(&self) -> usize {
+        self.info_hashes.iter().map(|(_, peers)| peers.len()).sum()
+    }
+
     /// Returns a random set of peers per an info hash.
     pub(crate) fn get_random_peers(&mut self, info_hash: &Id) -> Option<Vec<SignedAnnounce>> {
         if let Some(info_hash_lru) = self.info_hashes.get(info_hash) {

@@ -21,7 +21,7 @@ use config::Config;
 
 use socket::KrpcSocket;
 
-pub use info::Info;
+pub use info::{Info, StorageStats};
 
 /// Internal Rpc called in the Dht thread loop, useful to create your own actor setup.
 #[derive(Debug)]

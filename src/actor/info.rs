@@ -16,6 +16,27 @@ pub struct Info {
 
     routing_table_size: usize,
     signed_peers_routing_table_size: usize,
+    storage_stats: StorageStats,
+}
+
+/// Counts of records currently stored by a server-mode node.
+///
+/// The stores are bounded LRU caches, not time-based expiry. Items are only
+/// removed when a store is full, or when the node restarts.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StorageStats {
+    /// Number of immutable values.
+    pub immutable_values: usize,
+    /// Number of mutable values.
+    pub mutable_values: usize,
+    /// Number of info hashes with announced peers.
+    pub peer_info_hashes: usize,
+    /// Number of announced peers.
+    pub peers: usize,
+    /// Number of info hashes with announced signed peers.
+    pub signed_peer_info_hashes: usize,
+    /// Number of announced signed peers.
+    pub signed_peers: usize,
 }
 
 impl Info {
@@ -82,6 +103,12 @@ impl Info {
     pub fn signed_peers_routing_table_size(&self) -> usize {
         self.signed_peers_routing_table_size
     }
+
+    /// Returns counts of the records currently stored by this node.
+    #[must_use]
+    pub fn storage_stats(&self) -> StorageStats {
+        self.storage_stats
+    }
 }
 
 impl From<&Actor> for Info {
@@ -95,6 +122,14 @@ impl From<&Actor> for Info {
             dht_size_estimate: actor.core.routing_table.dht_size_estimate(),
             routing_table_size: actor.core.routing_table.size(),
             signed_peers_routing_table_size: actor.core.signed_peers_routing_table.size(),
+            storage_stats: StorageStats {
+                immutable_values: actor.core.server.immutable_values_len(),
+                mutable_values: actor.core.server.mutable_values_len(),
+                peer_info_hashes: actor.core.server.peers_info_hashes_len(),
+                peers: actor.core.server.peers_len(),
+                signed_peer_info_hashes: actor.core.server.signed_peers_info_hashes_len(),
+                signed_peers: actor.core.server.signed_peers_len(),
+            },
         }
     }
 }

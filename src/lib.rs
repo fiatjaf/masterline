@@ -11,7 +11,7 @@ mod core;
 mod dht;
 
 pub use actor::config::Config;
-pub use actor::Info;
+pub use actor::{Info, StorageStats};
 pub use common::messages::{
     AnnouncePeerRequestArguments, AnnounceSignedPeerRequestArguments, ErrorSpecific,
     FindNodeRequestArguments, FindNodeResponseArguments, GetImmutableResponseArguments,
