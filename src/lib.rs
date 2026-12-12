@@ -30,7 +30,7 @@ pub use dht::{Dht, DhtBuilder, Testnet};
 #[cfg(feature = "async")]
 pub use dht::async_dht;
 
-pub use ed25519_dalek::SigningKey;
+pub use k256::schnorr::SigningKey;
 
 pub mod errors {
     //! Exported errors

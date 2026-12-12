@@ -5,8 +5,8 @@ use std::time::Instant;
 
 use clap::Parser;
 use dht::{Dht, MutableItem};
-use ed25519_dalek::VerifyingKey;
 use eyre::{eyre, Result};
+use k256::schnorr::VerifyingKey;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
@@ -25,7 +25,7 @@ fn main() -> Result<()> {
 
     let cli = Cli::parse();
 
-    let public_key = from_hex(&cli.public_key)?.to_bytes();
+    let public_key = from_hex(&cli.public_key)?;
     let dht = Dht::client()?;
 
     println!("Looking up mutable item: {} ...", cli.public_key);
@@ -81,7 +81,7 @@ fn print_value(item: &MutableItem) {
     }
 }
 
-fn from_hex(s: &str) -> Result<VerifyingKey> {
+fn from_hex(s: &str) -> Result<[u8; 32]> {
     if !s.len().is_multiple_of(2) {
         return Err(eyre!("Number of Hex characters should be even"));
     }
@@ -94,5 +94,8 @@ fn from_hex(s: &str) -> Result<VerifyingKey> {
         bytes.push(byte);
     }
 
-    VerifyingKey::try_from(bytes.as_slice()).map_err(|_| eyre!("Invalid mutable key"))
+    let key = VerifyingKey::try_from(bytes.as_slice()).map_err(|_| eyre!("Invalid mutable key"))?;
+    let mut bytes = [0; 32];
+    bytes.copy_from_slice(key.to_bytes().as_slice());
+    Ok(bytes)
 }

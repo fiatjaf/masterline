@@ -1,11 +1,15 @@
 //! Helper functions and structs for announcing signed peers.
 
-use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use k256::schnorr::{
+    signature::{Signer, Verifier},
+    Signature, SigningKey, VerifyingKey,
+};
 use serde::{Deserialize, Serialize};
-use std::convert::TryFrom;
 use std::time::SystemTime;
 
 use crate::Id;
+
+use super::verifying_key_bytes;
 
 const MAX_TIMESTAMP_TOLERANCE: u64 = 45 * 1000 * 1000; // 45 seconds in micro seconds
 
@@ -14,11 +18,11 @@ const MAX_TIMESTAMP_TOLERANCE: u64 = 45 * 1000 * 1000; // 45 seconds in micro se
 /// [bep]: https://github.com/nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SignedAnnounce {
-    /// ed25519 public key
+    /// secp256k1 (BIP340 x-only) public key
     pub(crate) key: [u8; 32],
     /// timestamp of the signed announcement
     pub(crate) timestamp: u64,
-    /// ed25519 signature
+    /// secp256k1 (BIP340) signature
     #[serde(with = "serde_bytes")]
     pub(crate) signature: [u8; 64],
 }
@@ -38,9 +42,9 @@ impl SignedAnnounce {
         let signature = signer.sign(&signable);
 
         Self {
-            key: signer.verifying_key().to_bytes(),
+            key: verifying_key_bytes(signer.verifying_key()),
             timestamp,
-            signature: signature.into(),
+            signature: signature.to_bytes(),
         }
     }
 
@@ -69,12 +73,12 @@ impl SignedAnnounce {
         signature: &[u8],
         validate_timestamp: bool,
     ) -> Result<Self, SignedAnnounceError> {
-        let key = VerifyingKey::try_from(key).map_err(|_| SignedAnnounceError::PublicKey)?;
+        let key = VerifyingKey::from_slice(key).map_err(|_| SignedAnnounceError::PublicKey)?;
 
         let signature =
             Signature::from_slice(signature).map_err(|_| SignedAnnounceError::Signature)?;
 
-        key.verify_strict(&encode_signable(info_hash, timestamp), &signature)
+        key.verify(&encode_signable(info_hash, timestamp), &signature)
             .map_err(|_| SignedAnnounceError::Signature)?;
 
         let now = system_time();
@@ -84,7 +88,7 @@ impl SignedAnnounce {
         }
 
         Ok(Self {
-            key: key.to_bytes(),
+            key: verifying_key_bytes(&key),
             timestamp,
             signature: signature.to_bytes(),
         })
@@ -92,7 +96,7 @@ impl SignedAnnounce {
 
     // === Getters ===
 
-    /// Returns a reference to the 32 bytes Ed25519 public key of this item.
+    /// Returns a reference to the 32 bytes secp256k1 (BIP340 x-only) public key of this item.
     #[must_use]
     pub fn key(&self) -> &[u8; 32] {
         &self.key
@@ -151,13 +155,15 @@ pub(crate) enum SignedAnnounceError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::test_signing_key;
     use eyre::Result;
 
     #[test]
     fn more_than_time_tolerance() -> Result<()> {
         let mut secret_key = [0; 32];
         getrandom::fill(&mut secret_key).map_err(|_| eyre::eyre!("getrandom failed"))?;
-        let signer = SigningKey::from_bytes(&secret_key);
+        let signer =
+            SigningKey::from_slice(&secret_key).map_err(|_| eyre::eyre!("invalid signing key"))?;
 
         let info_hash = Id::random();
 
@@ -193,7 +199,8 @@ mod tests {
     fn invalid_signature() -> Result<()> {
         let mut secret_key = [0; 32];
         getrandom::fill(&mut secret_key).map_err(|_| eyre::eyre!("getrandom failed"))?;
-        let signer = SigningKey::from_bytes(&secret_key);
+        let signer =
+            SigningKey::from_slice(&secret_key).map_err(|_| eyre::eyre!("invalid signing key"))?;
 
         let info_hash = Id::random();
 
@@ -227,15 +234,25 @@ mod tests {
     }
 
     #[test]
-    fn small_order_key_is_rejected() {
+    fn invalid_key_is_rejected() {
         let info_hash = Id::random();
-        // The identity point is a valid curve point of small order.
-        let key: [u8; 32] = std::array::from_fn(|i| u8::from(i == 0));
-        // R is the identity point and S is zero. This satisfies the plain
-        // verification equation for any message.
-        let signature: [u8; 64] = std::array::from_fn(|i| u8::from(i == 0));
+        // `0xff..ff` is larger than the field modulus, so it is not a valid
+        // x-only secp256k1 public key.
+        let key: [u8; 32] = [0xff; 32];
+        let signature = [0; 64];
 
         let result = SignedAnnounce::from_dht_response(&info_hash, &key, 1, &signature);
+
+        assert!(matches!(result, Err(SignedAnnounceError::PublicKey)));
+    }
+
+    #[test]
+    fn zero_signature_is_rejected() {
+        let info_hash = Id::random();
+        let signer = test_signing_key([7; 32]);
+        let key = verifying_key_bytes(signer.verifying_key());
+
+        let result = SignedAnnounce::from_dht_response(&info_hash, &key, 1, &[0; 64]);
 
         assert!(matches!(result, Err(SignedAnnounceError::Signature)));
     }

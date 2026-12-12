@@ -288,12 +288,7 @@ mod tests {
     }
 
     fn mutable_request() -> PutRequestSpecific {
-        let item = MutableItem::new(
-            &ed25519_dalek::SigningKey::from_bytes(&[7; 32]),
-            b"value",
-            1,
-            None,
-        );
+        let item = MutableItem::new(&crate::common::test_signing_key([7; 32]), b"value", 1, None);
         PutRequestSpecific::PutMutable(PutMutableRequestArguments::from_item(item, None))
     }
 

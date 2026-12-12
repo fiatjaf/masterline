@@ -1,13 +1,15 @@
 //! Helper functions and structs for mutable items.
 
-use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use k256::schnorr::{
+    signature::{Signer, Verifier},
+    Signature, SigningKey, VerifyingKey,
+};
 use serde::{Deserialize, Serialize};
 use sha1_smol::Sha1;
-use std::convert::TryFrom;
 
 use crate::Id;
 
-use super::PutMutableRequestArguments;
+use super::{verifying_key_bytes, PutMutableRequestArguments};
 
 /// Maximum salt length in BEP 44.
 const MAX_SALT_SIZE: usize = 64;
@@ -17,13 +19,13 @@ const MAX_SALT_SIZE: usize = 64;
 pub struct MutableItem {
     /// hash of the key and optional salt
     target: Id,
-    /// ed25519 public key
+    /// secp256k1 (BIP340 x-only) public key
     key: [u8; 32],
     /// sequence number
     pub(crate) seq: i64,
     /// mutable value
     pub(crate) value: Box<[u8]>,
-    /// ed25519 signature
+    /// secp256k1 (BIP340) signature
     #[serde(with = "serde_bytes")]
     signature: [u8; 64],
     /// Optional salt
@@ -38,8 +40,8 @@ impl MutableItem {
         let signature = signer.sign(&signable);
 
         Self::new_signed_unchecked(
-            signer.verifying_key().to_bytes(),
-            signature.into(),
+            verifying_key_bytes(signer.verifying_key()),
+            signature.to_bytes(),
             value,
             seq,
             salt,
@@ -98,22 +100,24 @@ impl MutableItem {
             return Err(MutableError::SaltTooLong);
         }
 
-        let key = VerifyingKey::try_from(key).map_err(|_| MutableError::InvalidMutablePublicKey)?;
+        let key =
+            VerifyingKey::from_slice(key).map_err(|_| MutableError::InvalidMutablePublicKey)?;
 
         let signature =
             Signature::from_slice(signature).map_err(|_| MutableError::InvalidMutableSignature)?;
 
-        key.verify_strict(&encode_signable(seq, &v, salt.as_deref()), &signature)
+        key.verify(&encode_signable(seq, &v, salt.as_deref()), &signature)
             .map_err(|_| MutableError::InvalidMutableSignature)?;
 
-        let derived = MutableItem::target_from_key(&key.to_bytes(), salt.as_deref());
+        let key = verifying_key_bytes(&key);
+        let derived = MutableItem::target_from_key(&key, salt.as_deref());
         if derived != target {
             return Err(MutableError::TargetMismatch);
         }
 
         Ok(Self {
             target,
-            key: key.to_bytes(),
+            key,
             value: v,
             seq,
             signature: signature.to_bytes(),
@@ -129,7 +133,7 @@ impl MutableItem {
         &self.target
     }
 
-    /// Returns a reference to the 32 bytes Ed25519 public key of this item.
+    /// Returns a reference to the 32 bytes secp256k1 (BIP340 x-only) public key of this item.
     #[must_use]
     pub fn key(&self) -> &[u8; 32] {
         &self.key
@@ -253,6 +257,7 @@ impl From<PutMutableRequestArguments> for MutableItem {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::test_signing_key;
 
     #[test]
     fn signable_without_salt() {
@@ -277,21 +282,23 @@ mod tests {
     /// Thanks to daniel@makrotopia.org for disclosure.
     #[test]
     fn mutable_item_must_be_bound_to_its_key() {
-        let attacker = SigningKey::from_bytes(&[0xa1; 32]);
-        let victim = SigningKey::from_bytes(&[0xff; 32]);
-        let victim_target = MutableItem::target_from_key(&victim.verifying_key().to_bytes(), None);
+        let attacker = test_signing_key([0xa1; 32]);
+        let victim = test_signing_key([0xfe; 32]);
+        let victim_key = verifying_key_bytes(victim.verifying_key());
+        let victim_target = MutableItem::target_from_key(&victim_key, None);
 
         let value = b"ATTACKER-CONTROLLED RECORD";
         let seq = 1;
         let signable = encode_signable(seq, value, None);
-        let signature: [u8; 64] = attacker.sign(&signable).into();
+        let signature = attacker.sign(&signable);
+        let attacker_key = verifying_key_bytes(attacker.verifying_key());
 
         let result = MutableItem::from_dht_message(
             victim_target,
-            &attacker.verifying_key().to_bytes(),
+            &attacker_key,
             value.to_vec().into(),
             seq,
-            &signature,
+            &signature.to_bytes(),
             None,
         );
 
@@ -299,12 +306,26 @@ mod tests {
     }
 
     #[test]
-    fn mutable_item_rejects_small_order_key() {
-        // The identity point is a valid curve point of small order.
-        let key: [u8; 32] = std::array::from_fn(|i| u8::from(i == 0));
-        // R is the identity point and S is zero. This satisfies the plain
-        // verification equation for any message.
-        let signature: [u8; 64] = std::array::from_fn(|i| u8::from(i == 0));
+    fn mutable_item_rejects_invalid_key_and_signature() {
+        // `0xff..ff` is larger than the field modulus, so it is not a valid
+        // x-only secp256k1 public key.
+        let invalid_key: [u8; 32] = [0xff; 32];
+        let target = MutableItem::target_from_key(&invalid_key, None);
+
+        let result = MutableItem::from_dht_message(
+            target,
+            &invalid_key,
+            b"value".to_vec().into(),
+            1,
+            &[0; 64],
+            None,
+        );
+
+        assert!(matches!(result, Err(MutableError::InvalidMutablePublicKey)));
+
+        // A valid key with an all-zero signature must be rejected too.
+        let signer = test_signing_key([7; 32]);
+        let key = verifying_key_bytes(signer.verifying_key());
         let target = MutableItem::target_from_key(&key, None);
 
         let result = MutableItem::from_dht_message(
@@ -312,21 +333,21 @@ mod tests {
             &key,
             b"value".to_vec().into(),
             1,
-            &signature,
+            &[0; 64],
             None,
         );
 
-        assert!(result.is_err());
+        assert!(matches!(result, Err(MutableError::InvalidMutableSignature)));
     }
 
     #[test]
     fn mutable_item_salt_is_at_most_64_bytes() {
-        let signer = SigningKey::from_bytes(&[7; 32]);
+        let signer = test_signing_key([7; 32]);
         let validate = |salt: &[u8]| {
             let item = MutableItem::new(&signer, b"value", 1, Some(salt));
             MutableItem::from_dht_message(
                 *item.target(),
-                signer.verifying_key().as_bytes(),
+                &verifying_key_bytes(signer.verifying_key()),
                 item.value().to_vec().into(),
                 item.seq(),
                 item.signature(),
@@ -340,7 +361,7 @@ mod tests {
 
     #[test]
     fn higher_seq_is_more_recent() {
-        let signer = SigningKey::from_bytes(&[7; 32]);
+        let signer = test_signing_key([7; 32]);
         let item = |seq, value: &[u8]| MutableItem::new(&signer, value, seq, None);
         // A higher seq wins, whatever the value.
         assert!(item(2, b"a").is_more_recent_than(&item(1, b"b")));

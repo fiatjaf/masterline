@@ -38,7 +38,7 @@ fn main() -> Result<()> {
 
     println!(
         "\nAnnouncing signed peer {} on an infohash: {} ...\n",
-        to_hex(signer.verifying_key().as_bytes()),
+        to_hex(signer.verifying_key().to_bytes().as_slice()),
         cli.infohash,
     );
 

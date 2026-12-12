@@ -1,4 +1,4 @@
-//! A command-line tool that creates Ed25519 key pairs for mutable items.
+//! A command-line tool that creates secp256k1 (BIP340) key pairs for mutable items.
 //!
 //! ```sh
 //! # Print a new random secret key in hex.
@@ -45,7 +45,7 @@ fn main() -> Result<()> {
         Command::GetPublic { secret_key } => {
             let signer = from_hex(&secret_key)?;
 
-            println!("{}", to_hex(signer.verifying_key().as_bytes()));
+            println!("{}", to_hex(signer.verifying_key().to_bytes().as_slice()));
         }
     }
 

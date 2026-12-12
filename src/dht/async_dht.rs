@@ -4,8 +4,8 @@ use std::net::SocketAddrV4;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-use ed25519_dalek::SigningKey;
 use futures_lite::{Stream, StreamExt};
+use k256::schnorr::SigningKey;
 
 use crate::actor::config::Config;
 use crate::actor::{ActorMessage, Info, ResponseSender};
@@ -342,8 +342,8 @@ impl AsyncDht {
     /// let testnet = Testnet::new(3)?;
     /// let dht = Dht::builder().bootstrap(&testnet.bootstrap).build_async().await?;
     ///
-    /// let signing_key = SigningKey::from_bytes(&[0; 32]);
-    /// let key = signing_key.verifying_key().to_bytes();
+    /// let signing_key = SigningKey::from_slice(&[1; 32])?;
+    /// let key: [u8; 32] = signing_key.verifying_key().to_bytes().into();
     /// let salt = Some(b"salt".as_ref());
     ///
     /// let (item, cas) = if let Some(most_recent) = dht.get_mutable_most_recent(&key, salt).await {
@@ -479,10 +479,11 @@ mod tests {
     use std::str::FromStr;
     use std::time::Duration;
 
-    use ed25519_dalek::SigningKey;
     use eyre::{OptionExt, Result};
     use futures::StreamExt;
+    use k256::schnorr::SigningKey;
 
+    use crate::common::test_signing_key;
     use crate::core::ConcurrencyError;
     use crate::dht::Testnet;
 
@@ -490,7 +491,7 @@ mod tests {
 
     /// The signing key that the mutable-item tests share.
     fn test_signer() -> SigningKey {
-        SigningKey::from_bytes(&[
+        test_signing_key([
             56, 171, 62, 85, 105, 58, 155, 209, 189, 8, 59, 109, 137, 84, 84, 201, 221, 115, 7,
             228, 127, 70, 4, 204, 182, 64, 77, 98, 92, 215, 27, 103,
         ])
@@ -679,7 +680,11 @@ mod tests {
             a.put_mutable(item.clone(), None).await?;
 
             let response = b
-                .get_mutable(signer.verifying_key().as_bytes(), None, None)
+                .get_mutable(
+                    &crate::common::verifying_key_bytes(signer.verifying_key()),
+                    None,
+                    None,
+                )
                 .next()
                 .await
                 .ok_or_eyre("No mutable values")?;
@@ -718,7 +723,11 @@ mod tests {
             a.put_mutable(item.clone(), None).await?;
 
             let response = b
-                .get_mutable(signer.verifying_key().as_bytes(), None, Some(seq))
+                .get_mutable(
+                    &crate::common::verifying_key_bytes(signer.verifying_key()),
+                    None,
+                    Some(seq),
+                )
                 .next()
                 .await;
 
@@ -779,13 +788,21 @@ mod tests {
             a.put_mutable(item.clone(), None).await?;
 
             let _response_first = b
-                .get_mutable(signer.verifying_key().as_bytes(), None, None)
+                .get_mutable(
+                    &crate::common::verifying_key_bytes(signer.verifying_key()),
+                    None,
+                    None,
+                )
                 .next()
                 .await
                 .ok_or_eyre("No mutable values")?;
 
             let response_second = b
-                .get_mutable(signer.verifying_key().as_bytes(), None, None)
+                .get_mutable(
+                    &crate::common::verifying_key_bytes(signer.verifying_key()),
+                    None,
+                    None,
+                )
                 .next()
                 .await
                 .ok_or_eyre("No mutable values")?;
@@ -961,13 +978,14 @@ mod tests {
                     let mut secret_key = [0; 32];
                     getrandom::fill(&mut secret_key)
                         .map_err(|e| eyre::eyre!("getrandom failed: {e}"))?;
-                    Ok(SigningKey::from_bytes(&secret_key))
+                    SigningKey::from_slice(&secret_key)
+                        .map_err(|_| eyre::eyre!("invalid signing key"))
                 })
                 .collect::<Result<Vec<_>>>()?;
 
             let mut expected_keys = signers
                 .iter()
-                .map(|s| s.verifying_key().as_bytes().to_vec())
+                .map(|s| s.verifying_key().to_bytes().as_slice().to_vec())
                 .collect::<Vec<_>>();
             expected_keys.sort();
 

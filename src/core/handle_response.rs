@@ -289,9 +289,8 @@ fn is_local_network(ip: Ipv4Addr) -> bool {
 mod tests {
     use eyre::{eyre, Result};
 
-    use ed25519_dalek::SigningKey;
-
     use crate::actor::socket::KrpcSocket;
+    use crate::common::test_signing_key;
     use crate::common::{
         hash_immutable, FindNodeRequestArguments, FindNodeResponseArguments,
         GetValueRequestArguments,
@@ -353,7 +352,7 @@ mod tests {
 
     #[test]
     fn remote_mutable_reply_must_be_more_recent_than_requested() -> Result<()> {
-        let signer = SigningKey::from_bytes(&[7; 32]);
+        let signer = test_signing_key([7; 32]);
         let item = MutableItem::new(&signer, b"value", 2, None);
         let target = *item.target();
 
@@ -456,7 +455,7 @@ mod tests {
         // A mutable item with an invalid signature.
         let mut core = Core::new(Id::random(), vec![], false, ServerSettings::default());
         let mut socket = KrpcSocket::client()?;
-        let signer = SigningKey::from_bytes(&[7; 32]);
+        let signer = test_signing_key([7; 32]);
         let item = MutableItem::new(&signer, b"value", 1, None);
         let target = *item.target();
         let (id, mut query, _) = core.create_iterative_query(

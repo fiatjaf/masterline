@@ -617,7 +617,7 @@ mod tests {
     }
 
     fn mutable_request(value: &[u8], seq: i64, cas: Option<i64>) -> PutRequestSpecific {
-        let signer = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+        let signer = crate::common::test_signing_key([7; 32]);
         let item = MutableItem::new(&signer, value, seq, None);
         PutRequestSpecific::PutMutable(PutMutableRequestArguments::from_item(item, cas))
     }
@@ -681,7 +681,7 @@ mod tests {
     #[test]
     fn pending_put_answers_only_matching_reads() {
         let mut core = Core::new(Id::random(), vec![], false, ServerSettings::default());
-        let signer = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+        let signer = crate::common::test_signing_key([7; 32]);
         let older = MutableItem::new(&signer, b"a", 1, Some(b"salt"));
         let newer = MutableItem::new(&signer, b"b", 2, Some(b"salt"));
         let target = *newer.target();

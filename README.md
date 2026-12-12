@@ -15,6 +15,12 @@ Check the [Examples](https://github.com/nuhvi/mainline/tree/main/examples).
 
 ## Features
 
+> **Note:** This fork uses secp256k1 with [BIP340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki)
+> Schnorr signatures over x-only public keys for mutable items and signed peer
+> announcements, instead of Ed25519. It is not wire-compatible with standard
+> Mainline DHT implementations for those two features. Routing, peer discovery
+> and immutable values are unaffected.
+
 ### Client
 
 Running as a client, means you can store and query for values on the DHT, but not accept any incoming requests.

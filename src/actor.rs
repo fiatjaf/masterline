@@ -559,7 +559,7 @@ mod tests {
     }
 
     fn mutable_request(value: &[u8], seq: i64, cas: Option<i64>) -> crate::PutRequestSpecific {
-        let signer = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+        let signer = crate::common::test_signing_key([7; 32]);
         let item = crate::MutableItem::new(&signer, value, seq, None);
         crate::PutRequestSpecific::PutMutable(crate::common::PutMutableRequestArguments::from_item(
             item, cas,

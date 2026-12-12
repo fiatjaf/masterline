@@ -96,15 +96,15 @@ impl SignedPeersStore {
 
 #[cfg(test)]
 mod tests {
-    use ed25519_dalek::SigningKey;
     use eyre::{OptionExt, Result};
+    use k256::schnorr::SigningKey;
 
     use super::*;
 
     fn make_signer() -> Result<SigningKey> {
         let mut secret_key = [0; 32];
         getrandom::fill(&mut secret_key).map_err(|_| eyre::eyre!("getrandom failed"))?;
-        Ok(SigningKey::from_bytes(&secret_key))
+        SigningKey::from_slice(&secret_key).map_err(|_| eyre::eyre!("invalid signing key"))
     }
 
     fn make_peer(signer: &SigningKey, target: &Id) -> SignedAnnounce {
@@ -149,6 +149,9 @@ mod tests {
         store.add_peer(info_hash, make_peer(&signer2, &info_hash));
         store.add_peer(info_hash, make_peer(&signer3, &info_hash));
 
+        let key3 = crate::common::verifying_key_bytes(signer3.verifying_key());
+        let key2 = crate::common::verifying_key_bytes(signer2.verifying_key());
+
         assert_eq!(
             store
                 .get_random_peers(&info_hash)
@@ -156,10 +159,7 @@ mod tests {
                 .iter()
                 .map(SignedAnnounce::key)
                 .collect::<Vec<_>>(),
-            vec![
-                signer3.verifying_key().as_bytes(),
-                signer2.verifying_key().as_bytes()
-            ]
+            vec![&key3, &key2]
         );
         Ok(())
     }

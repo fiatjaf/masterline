@@ -296,10 +296,10 @@ pub struct AnnounceSignedPeerRequestArguments {
     /// The announcement timestamp in microseconds.
     pub t: u64,
 
-    /// The Ed25519 public key of the announcer.
+    /// The secp256k1 (BIP340 x-only) public key of the announcer.
     pub k: [u8; 32],
 
-    /// The Ed25519 signature over the info hash and the timestamp.
+    /// The secp256k1 (BIP340) signature over the info hash and the timestamp.
     pub sig: [u8; 64],
 }
 
@@ -338,13 +338,13 @@ pub struct GetMutableResponseArguments {
     /// The mutable value.
     pub v: Box<[u8]>,
 
-    /// The Ed25519 public key of the item.
+    /// The secp256k1 (BIP340 x-only) public key of the item.
     pub k: [u8; 32],
 
     /// The sequence number of the item.
     pub seq: i64,
 
-    /// The Ed25519 signature over the item.
+    /// The secp256k1 (BIP340) signature over the item.
     pub sig: [u8; 64],
 }
 
@@ -391,13 +391,13 @@ pub struct PutMutableRequestArguments {
     /// The mutable value.
     pub v: Box<[u8]>,
 
-    /// The Ed25519 public key of the item.
+    /// The secp256k1 (BIP340 x-only) public key of the item.
     pub k: [u8; 32],
 
     /// The sequence number of the item.
     pub seq: i64,
 
-    /// The Ed25519 signature over the item.
+    /// The secp256k1 (BIP340) signature over the item.
     pub sig: [u8; 64],
 
     /// The salt of the item.

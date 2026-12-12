@@ -26,3 +26,17 @@ pub(crate) use signed_announce::*;
 pub(crate) fn fill_random(bytes: &mut [u8]) {
     getrandom::fill(bytes).expect("OS random number generator failed");
 }
+
+/// Return the 32-byte x-only public key of a BIP340 verifying key.
+pub(crate) fn verifying_key_bytes(key: &k256::schnorr::VerifyingKey) -> [u8; 32] {
+    let mut bytes = [0; 32];
+    bytes.copy_from_slice(key.to_bytes().as_ref());
+    bytes
+}
+
+/// Build a signing key from a fixed seed for tests.
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+pub(crate) fn test_signing_key(seed: [u8; 32]) -> k256::schnorr::SigningKey {
+    k256::schnorr::SigningKey::from_slice(&seed).expect("valid secp256k1 signing key")
+}
