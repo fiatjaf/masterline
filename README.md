@@ -75,6 +75,45 @@ If you port-forward the node or run a public service such as iroh-dns-server, st
 Call `Dht::builder().server_mode().build()`. You can optionally add your known public IP so the node does not depend on votes from responding nodes:
 `Dht::builder().server_mode().public_ip(ip).build()`, where `ip` is your `Ipv4Addr`.
 
+## Bootstrapping a new secp256k1 network
+
+The public Mainline DHT only accepts Ed25519-signed mutable items and signed peer announcements, so a secp256k1 network needs its own seed nodes. Routing, node IDs, immutable values and peer discovery are curve-agnostic; the networks differ operationally in their bootstrap lists.
+
+1. Run at least one long-lived, publicly reachable seed node with UDP open:
+
+   ```sh
+   cargo run --release --example seed -- --port 6881 --public-ip 203.0.113.10
+   ```
+
+2. Run additional seeds that bootstrap from the existing ones:
+
+   ```sh
+   cargo run --release --example seed -- --port 6881 --public-ip 198.51.100.20 \
+       --bootstrap 203.0.113.10:6881
+   ```
+
+3. Configure clients to use only those seeds:
+
+   ```rust,no_run
+   use dht::Dht;
+
+   let dht = Dht::builder()
+       .bootstrap(&["203.0.113.10:6881", "198.51.100.20:6881"])
+       .build()
+       .unwrap();
+   ```
+
+   Do not use `Dht::client()` or `extra_bootstrap()` with the default Mainline routers: routing is curve-agnostic, so a client that talks to Mainline will merge both networks. A distinct port and a published seed list are the only network separation the protocol provides.
+
+4. Test the live network:
+
+   ```sh
+   SECP256K1_DHT_BOOTSTRAP=203.0.113.10:6881,198.51.100.20:6881 \
+       cargo test --test public_secp256k1 -- --ignored --nocapture
+   ```
+
+There is no decentralized way to start a network with zero nodes: someone has to operate the first reachable seed, and clients have to be told its address. Publishing the seed list via DNS (as Mainline does) is the usual next step.
+
 ## Acknowledgment
 
 This implementation was possible thanks to [Webtorrent's Bittorrent-dht](https://github.com/webtorrent/bittorrent-dht) as a reference,

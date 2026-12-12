@@ -16,6 +16,12 @@ cargo run --example cache_bootstrap
 
 # Advanced logging configuration
 cargo run --example logging
+
+# Local secp256k1/BIP340 mutable item + signed peer smoke test
+cargo run --example local_secp256k1
+
+# Run a seed/routing node for a new secp256k1 DHT
+cargo run --release --example seed -- --port 6881 --public-ip <public-ip>
 ```
 
 ### Announce/GET Peers (to announce Ip/port addresses)
