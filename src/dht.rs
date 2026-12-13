@@ -366,7 +366,7 @@ impl Dht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/modified_beps/bep_signed_peers.rst
     ///
     /// # Errors
     ///
@@ -411,7 +411,7 @@ impl Dht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/modified_beps/bep_signed_peers.rst
     pub fn get_signed_peers(&self, info_hash: Id) -> impl Iterator<Item = Vec<SignedAnnounce>> {
         let (tx, rx) = flume::unbounded::<Vec<SignedAnnounce>>();
         self.send(ActorMessage::Get(

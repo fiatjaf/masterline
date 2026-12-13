@@ -174,7 +174,7 @@ impl AsyncDht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/modified_beps/bep_signed_peers.rst
     ///
     /// # Errors
     ///
@@ -220,7 +220,7 @@ impl AsyncDht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/modified_beps/bep_signed_peers.rst
     #[must_use]
     pub fn get_signed_peers(&self, info_hash: Id) -> GetStream<Vec<SignedAnnounce>> {
         let (tx, rx) = flume::unbounded::<Vec<SignedAnnounce>>();

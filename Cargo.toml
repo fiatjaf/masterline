@@ -8,7 +8,7 @@ license = "MIT"
 keywords = ["dht", "kademlia", "nostr", "secp256k1", "nostrline"]
 categories = ["network-programming"]
 repository = "https://github.com/fiatjaf/nostrline"
-exclude = ["/docs/*", "/examples/*", "/beps/*"]
+exclude = ["/docs/*", "/examples/*", "/modified_beps/*"]
 
 [dependencies]
 base64 = "0.23"

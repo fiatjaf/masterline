@@ -12,7 +12,7 @@ const CHANCE_SCALE: f32 = 4_294_967_296.0;
 ///
 /// Read [BEP_????][bep] for more information.
 ///
-/// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
+/// [bep]: https://github.com/fiatjaf/nostrline/blob/main/modified_beps/bep_signed_peers.rst
 #[derive(Debug, Clone)]
 pub(crate) struct SignedPeersStore {
     info_hashes: LruCache<Id, LruCache<[u8; 32], SignedAnnounce>>,
