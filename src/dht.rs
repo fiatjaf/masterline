@@ -553,6 +553,10 @@ impl Dht {
     /// dht.put_mutable(item, cas).unwrap();
     /// ```
     ///
+    /// `seq` is a microsecond timestamp. The signed Nostr event binds it at
+    /// whole-second precision, so increment `seq` by at least `1_000_000` when
+    /// you need a different event `created_at`.
+    ///
     /// ## Errors
     ///
     /// In addition to the [`PutQueryError`] common with all PUT queries, PUT mutable item

@@ -11,6 +11,7 @@ repository = "https://github.com/nuhvi/mainline"
 exclude = ["/docs/*", "/examples/*", "/beps/*"]
 
 [dependencies]
+base64 = "0.23"
 getrandom = "0.4"
 serde_bencode = "^0.2.4"
 serde = { version = "1.0.217", features = ["derive"] }

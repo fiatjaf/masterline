@@ -640,8 +640,10 @@ mod tests {
     fn pending_put_conflicts_are_rejected() {
         let mut core = Core::new(Id::random(), vec![], false, ServerSettings::default());
         let id = core.allocate_query_id();
-        core.put_queries
-            .insert(id, PutQuery::new(mutable_request(b"a", 2, None), None));
+        core.put_queries.insert(
+            id,
+            PutQuery::new(mutable_request(b"a", 2_000_000, None), None),
+        );
 
         let check = |request: PutRequestSpecific| {
             let PutRequestSpecific::PutMutable(incoming) = &request else {
@@ -651,15 +653,15 @@ mod tests {
         };
 
         assert_eq!(
-            check(mutable_request(b"a", 1, None)),
+            check(mutable_request(b"a", 1_000_000, None)),
             Err(ConcurrencyError::NotMostRecent)
         );
         assert_eq!(
-            check(mutable_request(b"b", 2, None)),
+            check(mutable_request(b"b", 2_000_000, None)),
             Err(ConcurrencyError::ConflictRisk)
         );
         assert_eq!(
-            check(mutable_request(b"b", 3, Some(1))),
+            check(mutable_request(b"b", 3_000_000, Some(1_000_000))),
             Err(ConcurrencyError::CasFailed)
         );
         assert_eq!(core.put_queries.len(), 1);

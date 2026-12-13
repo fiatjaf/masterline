@@ -1,5 +1,6 @@
 //! Helper functions and structs for mutable items.
 
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use k256::schnorr::{
     signature::{Signer, Verifier},
     Signature, SigningKey, VerifyingKey,
@@ -14,7 +15,13 @@ use super::{verifying_key_bytes, PutMutableRequestArguments};
 /// Maximum salt length in BEP 44.
 const MAX_SALT_SIZE: usize = 64;
 
-/// [BEP_0044](https://www.bittorrent.org/beps/bep_0044.html)'s Mutable item.
+/// Kind of the Nostr event used as a signing envelope for Pakrr packets.
+const NOSTR_EVENT_KIND: u64 = 20007;
+
+/// BEP44 mutable-item message layout.
+///
+/// The `sig` field is a Pakrr Nostr event signature, not BEP44's bencode
+/// signature.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MutableItem {
     /// hash of the key and optional salt
@@ -34,18 +41,18 @@ pub struct MutableItem {
 
 impl MutableItem {
     /// Create a new mutable item from a signing key, value, sequence number and optional salt.
+    ///
+    /// The value is signed through the Pakrr Nostr event envelope. `seq` is in
+    /// microseconds, while the signed event's `created_at` is the corresponding
+    /// whole second.
     #[must_use]
     pub fn new(signer: &SigningKey, value: &[u8], seq: i64, salt: Option<&[u8]>) -> Self {
-        let signable = encode_signable(seq, value, salt);
-        let signature = signer.sign(&signable);
+        let key = verifying_key_bytes(signer.verifying_key());
+        let created_at = u64::try_from(seq).unwrap_or_default() / 1_000_000;
+        let event = nostr_event(&key, created_at, value);
+        let signature = signer.sign(event.as_bytes());
 
-        Self::new_signed_unchecked(
-            verifying_key_bytes(signer.verifying_key()),
-            signature.to_bytes(),
-            value,
-            seq,
-            salt,
-        )
+        Self::new_signed_unchecked(key, signature.to_bytes(), value, seq, salt)
     }
 
     /// Return the target of a [`MutableItem`] by hashing its `public_key` and an optional `salt`
@@ -106,8 +113,9 @@ impl MutableItem {
         let signature =
             Signature::from_slice(signature).map_err(|_| MutableError::InvalidMutableSignature)?;
 
-        key.verify(&encode_signable(seq, &v, salt.as_deref()), &signature)
-            .map_err(|_| MutableError::InvalidMutableSignature)?;
+        if !verify_nostr_event(&key, &v, seq, &signature) {
+            return Err(MutableError::InvalidMutableSignature);
+        }
 
         let key = verifying_key_bytes(&key);
         let derived = MutableItem::target_from_key(&key, salt.as_deref());
@@ -176,18 +184,29 @@ impl MutableItem {
     }
 }
 
-pub(crate) fn encode_signable(seq: i64, value: &[u8], salt: Option<&[u8]>) -> Box<[u8]> {
-    let mut signable = vec![];
+/// Verify a Pakrr packet signature.
+///
+/// Pakrr signs a NIP-01 Nostr event with kind `20007`, no tags, `created_at`
+/// equal to the DHT sequence number divided by 1,000,000 (the packet timestamp
+/// in seconds), and the packet bytes base64-encoded in `content`. The DHT
+/// stores the packet bytes directly, so the event is reconstructed here instead
+/// of being stored.
+fn verify_nostr_event(key: &VerifyingKey, value: &[u8], seq: i64, signature: &Signature) -> bool {
+    let timestamp_micros = u64::try_from(seq).unwrap_or_default();
+    let created_at = timestamp_micros / 1_000_000;
+    let event = nostr_event(&verifying_key_bytes(key), created_at, value);
 
-    if let Some(salt) = salt {
-        signable.extend(format!("4:salt{}:", salt.len()).into_bytes());
-        signable.extend(salt);
-    }
+    key.verify(event.as_bytes(), signature).is_ok()
+}
 
-    signable.extend(format!("3:seqi{}e1:v{}:", seq, value.len()).into_bytes());
-    signable.extend(value);
+fn nostr_event(public_key: &[u8; 32], created_at: u64, value: &[u8]) -> String {
+    let pubkey: String = public_key
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let content = BASE64.encode(value);
 
-    signable.into()
+    format!("[0,\"{pubkey}\",{created_at},{NOSTR_EVENT_KIND},[],\"{content}\"]")
 }
 
 /// Error returned when a mutable item is invalid.
@@ -260,16 +279,77 @@ mod tests {
     use crate::common::test_signing_key;
 
     #[test]
-    fn signable_without_salt() {
-        let signable = encode_signable(4, b"Hello world!", None);
+    fn nostr_event_signature_is_accepted() {
+        let signer = test_signing_key([7; 32]);
+        let key = verifying_key_bytes(signer.verifying_key());
+        let value = b"packet bytes";
+        let seq = 1_700_000_000_123_456_i64;
+        let created_at = u64::try_from(seq).unwrap_or_default() / 1_000_000;
 
-        assert_eq!(&*signable, b"3:seqi4e1:v12:Hello world!");
+        let event = nostr_event(&key, created_at, value);
+        let signature = signer.sign(event.as_bytes());
+        let target = MutableItem::target_from_key(&key, None);
+
+        let result = MutableItem::from_dht_message(
+            target,
+            &key,
+            value.to_vec().into(),
+            seq,
+            &signature.to_bytes(),
+            None,
+        );
+
+        assert!(result.is_ok());
     }
-    #[test]
-    fn signable_with_salt() {
-        let signable = encode_signable(4, b"Hello world!", Some(b"foobar"));
 
-        assert_eq!(&*signable, b"4:salt6:foobar3:seqi4e1:v12:Hello world!");
+    #[test]
+    fn nostr_event_signature_is_bound_to_value_and_created_at_second() {
+        let signer = test_signing_key([7; 32]);
+        let key = verifying_key_bytes(signer.verifying_key());
+        let value = b"packet bytes";
+        let seq = 1_700_000_000_000_000_i64;
+        let created_at = u64::try_from(seq).unwrap_or_default() / 1_000_000;
+        let target = MutableItem::target_from_key(&key, None);
+
+        let event = nostr_event(&key, created_at, value);
+        let signature = signer.sign(event.as_bytes());
+
+        let other_value = b"other packet bytes";
+
+        assert!(matches!(
+            MutableItem::from_dht_message(
+                target,
+                &key,
+                other_value.to_vec().into(),
+                seq,
+                &signature.to_bytes(),
+                None,
+            ),
+            Err(MutableError::InvalidMutableSignature)
+        ));
+
+        // The signature binds the timestamp at whole-second precision.
+        assert!(MutableItem::from_dht_message(
+            target,
+            &key,
+            value.to_vec().into(),
+            seq + 1,
+            &signature.to_bytes(),
+            None,
+        )
+        .is_ok());
+
+        assert!(matches!(
+            MutableItem::from_dht_message(
+                target,
+                &key,
+                value.to_vec().into(),
+                seq + 1_000_000,
+                &signature.to_bytes(),
+                None,
+            ),
+            Err(MutableError::InvalidMutableSignature)
+        ));
     }
 
     /// A mutable item must be bound to its key: BEP 44 defines
@@ -289,9 +369,10 @@ mod tests {
 
         let value = b"ATTACKER-CONTROLLED RECORD";
         let seq = 1;
-        let signable = encode_signable(seq, value, None);
-        let signature = attacker.sign(&signable);
         let attacker_key = verifying_key_bytes(attacker.verifying_key());
+        let created_at = u64::try_from(seq).unwrap_or_default() / 1_000_000;
+        let event = nostr_event(&attacker_key, created_at, value);
+        let signature = attacker.sign(event.as_bytes());
 
         let result = MutableItem::from_dht_message(
             victim_target,

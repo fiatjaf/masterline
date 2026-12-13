@@ -61,8 +61,9 @@ impl RequestFilter for DefaultFilter {
 
 /// A server that handles incoming requests.
 ///
-/// Supports [BEP_0005](https://www.bittorrent.org/beps/bep_0005.html) and
-/// [BEP_0044](https://www.bittorrent.org/beps/bep_0044.html).
+/// Supports [BEP_0005](https://www.bittorrent.org/beps/bep_0005.html) and the
+/// [BEP44](https://www.bittorrent.org/beps/bep_0044.html) mutable-item message
+/// format, with Pakrr Nostr event signatures for mutable values.
 ///
 /// It does not implement rate limiting or blocking.
 #[derive(Debug)]
