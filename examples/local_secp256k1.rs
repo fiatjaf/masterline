@@ -8,8 +8,8 @@
 //! cargo run --example local_secp256k1
 //! ```
 
-use dht::{Dht, Id, MutableItem, SigningKey, Testnet};
 use eyre::{eyre, Result};
+use nostrline::{Dht, Id, MutableItem, SigningKey, Testnet};
 
 fn main() -> Result<()> {
     let testnet = Testnet::new(10)?;

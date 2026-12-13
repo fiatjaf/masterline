@@ -1,11 +1,7 @@
 use std::net::Ipv4Addr;
 
-pub(crate) const DEFAULT_BOOTSTRAP_NODES: [&str; 4] = [
-    "router.bittorrent.com:6881",
-    "dht.transmissionbt.com:6881",
-    "dht.libtorrent.org:25401",
-    "relay.pkarr.org:6881",
-];
+pub(crate) const DEFAULT_BOOTSTRAP_NODES: [&str; 2] =
+    ["njump.me:6881", "cantillon.fiatjaf.com:6881"];
 
 use crate::ServerSettings;
 
@@ -14,8 +10,7 @@ use crate::ServerSettings;
 pub struct Config {
     /// The bootstrap nodes.
     ///
-    /// Defaults to `router.bittorrent.com:6881`, `dht.transmissionbt.com:6881`,
-    /// `dht.libtorrent.org:25401`, and `relay.pkarr.org:6881`.
+    /// Defaults to `njump.me:6881` and `cantillon.fiatjaf.com:6881`.
     pub bootstrap: Vec<String>,
     /// The explicit port to listen on.
     ///
@@ -30,7 +25,7 @@ pub struct Config {
     /// when a NAT blocks hairpinning.
     /// Start in server mode when the node is port-forwarded or public.
     ///
-    /// [adaptive]: https://github.com/nuhvi/mainline?tab=readme-ov-file#adaptive-mode
+    /// [adaptive]: https://github.com/fiatjaf/nostrline?tab=readme-ov-file#adaptive-mode
     pub server_mode: bool,
     /// A known public IPv4 address for this node to generate
     /// a secure node Id from according to [BEP_0042](https://www.bittorrent.org/beps/bep_0042.html)

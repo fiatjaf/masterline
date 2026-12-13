@@ -18,8 +18,8 @@ use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
 
 use clap::Parser;
-use dht::Dht;
 use eyre::Result;
+use nostrline::Dht;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

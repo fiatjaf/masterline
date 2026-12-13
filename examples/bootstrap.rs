@@ -1,7 +1,7 @@
 //! Bootstraps a local DHT server and re-bootstraps a client from it.
 
-use dht::Dht;
 use eyre::Result;
+use nostrline::Dht;
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()

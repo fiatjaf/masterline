@@ -357,7 +357,7 @@ mod tests {
     /// stored/served at `target_from_key(K, salt)`. we used to accept an
     /// item at any target as long as its signature verified against its own
     /// `k`, letting an attacker substitute a record they signed with their own
-    /// key at a victim's target (see the mainline "record substitution" `PoC`).
+    /// key at a victim's target (see the nostrline "record substitution" `PoC`).
     ///
     /// Thanks to daniel@makrotopia.org for disclosure.
     #[test]

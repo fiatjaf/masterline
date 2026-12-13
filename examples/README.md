@@ -1,7 +1,7 @@
 # Examples
 
 ## Core API Examples
-These examples demonstrate the main functionality of the Mainline DHT library:
+These examples demonstrate the main functionality of the nostrline DHT library:
 
 ### Setup
 ```sh
@@ -59,7 +59,7 @@ SECRET_KEY=$(cargo run --quiet --example key -- new-key)
 PUBLIC_KEY=$(cargo run --quiet --example key -- get-public "$SECRET_KEY")
 
 # Store mutable data. The secret key signs the value.
-cargo run --example put_mutable -- "$SECRET_KEY" "https://github.com/Nuhvi/mainline"
+cargo run --example put_mutable -- "$SECRET_KEY" "https://github.com/fiatjaf/nostrline"
 
 # Retrieve mutable data. The public key identifies the value.
 cargo run --example get_mutable -- "$PUBLIC_KEY"

@@ -15,7 +15,7 @@ const MAX_TIMESTAMP_TOLERANCE: u64 = 45 * 1000 * 1000; // 45 seconds in micro se
 
 /// [BEP_????][bep]'s `announce_signed_peer`.
 ///
-/// [bep]: https://github.com/nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
+/// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SignedAnnounce {
     /// secp256k1 (BIP340 x-only) public key

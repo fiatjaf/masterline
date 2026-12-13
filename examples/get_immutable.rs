@@ -4,8 +4,8 @@ use std::str::FromStr;
 use std::time::Instant;
 
 use clap::Parser;
-use dht::{Dht, Id};
 use eyre::{OptionExt, Result, WrapErr};
+use nostrline::{Dht, Id};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

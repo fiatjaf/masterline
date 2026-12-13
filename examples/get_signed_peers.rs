@@ -5,8 +5,8 @@ use std::str::FromStr;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use clap::Parser;
-use dht::{Dht, Id};
 use eyre::Result;
+use nostrline::{Dht, Id};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

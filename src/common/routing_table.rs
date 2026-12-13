@@ -37,13 +37,13 @@ pub struct RoutingTable {
     // relevant storage requests like `announce_peer` or `put_mutable` or their `get_`
     // equivalents. This is a more conservative estimate that helps with censorship resistance.
     //
-    /// [Read more](https://github.com/nuhvi/mainline/blob/main/docs/dht_size_estimate.md)
+    /// [Read more](https://github.com/fiatjaf/nostrline/blob/main/docs/dht_size_estimate.md)
     responders_samples_count: usize,
     /// Sum of DHT size estimates from closest _responding_ nodes from get queries.
     responders_size_estimates_sum: f64,
     /// Sum of the number of subnets with a 6-bit prefix in the closest nodes IPv4
     ///
-    /// [Read more](https://github.com/nuhvi/mainline/blob/main/docs/censorship-resistance.md)
+    /// [Read more](https://github.com/fiatjaf/nostrline/blob/main/docs/censorship-resistance.md)
     responders_subnets_sum: usize,
 }
 
@@ -223,11 +223,11 @@ impl RoutingTable {
 
     /// Return the DHT size estimate from the closest nodes in the query responses.
     ///
-    /// [Read more](https://github.com/nuhvi/mainline/blob/main/docs/dht_size_estimate.md)
+    /// [Read more](https://github.com/fiatjaf/nostrline/blob/main/docs/dht_size_estimate.md)
     pub(crate) fn dht_size_estimate(&self) -> DhtSizeEstimate {
         let size = self.dht_size_estimates_sum as usize / self.dht_size_estimates_count.max(1);
 
-        // See https://github.com/nuhvi/mainline/blob/main/docs/standard-deviation-vs-lookups.png
+        // See https://github.com/fiatjaf/nostrline/blob/main/docs/standard-deviation-vs-lookups.png
         let std_dev = 0.281 * (self.dht_size_estimates_count as f64).powf(-0.529);
 
         DhtSizeEstimate { size, std_dev }

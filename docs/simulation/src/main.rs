@@ -8,7 +8,7 @@ use std::thread;
 use std::net::SocketAddrV4;
 
 use clap::Parser;
-use dht::{ClosestNodes, Id, Node};
+use nostrline::{ClosestNodes, Id, Node};
 use full_palette::GREY;
 use plotters::prelude::*;
 use statrs::statistics::*;
@@ -100,7 +100,7 @@ fn build_dht(size: usize) -> Arc<BTreeMap<Id, Node>> {
 /// Simulate the Dht size estimation of a node running and performed
 /// `lookups` number of queries to random Ids.
 ///
-/// Does the same as `ClosestNodes` in `mainline`, averaged over number of lookups.
+/// Does the same as `ClosestNodes` in `nostrline`, averaged over number of lookups.
 fn simulate(dht: &BTreeMap<Id, Node>, lookups: usize) -> usize {
     (0..lookups)
         .map(|_| {

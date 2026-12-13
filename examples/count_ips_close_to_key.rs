@@ -34,9 +34,9 @@
 //! 84 .. 93 [ 15 ]: ∎∎∎∎∎∎∎∎∎∎∎∎∎∎∎
 //!
 
-use dht::{Dht, Id, Node};
 use eyre::Result;
 use histo::Histogram;
+use nostrline::{Dht, Id, Node};
 use std::collections::{HashMap, HashSet};
 use std::net::Ipv4Addr;
 use std::sync::mpsc::channel;

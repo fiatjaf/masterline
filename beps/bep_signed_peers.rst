@@ -13,7 +13,7 @@ Abstract
 
 This BEP extends the DHT protocol to support announcing and discovering
 cryptographically signed peer identities. Instead of announcing IP
-address and port combinations, peers can announce Ed25519 public keys
+address and port combinations, peers can announce secp256k1 (BIP340 x-only) public keys
 that represent addresses on overlay networks. This enables trackerless
 peer discovery for protocols built on top of alternative overaly networks.
 
@@ -24,7 +24,7 @@ Rationale
 The current ``announce_peer`` mechanism in BEP_0005 [#BEP-5]_ is designed
 for peers reachable via traditional TCP/IP sockets. However, many
 modern peer-to-peer applications operate over overlay networks where
-peers are identified by cryptographic public keys (mainly Ed25519 keys) 
+peers are identified by cryptographic public keys (mainly secp256k1 Nostr keys) 
 rather than IP addresses. This BEP provides a mechanism for peers to announce 
 their presence using signed public key identities while maintaining
 compatibility with the existing DHT infrastructure.
@@ -42,14 +42,14 @@ conventions established in BEP_0044 [#BEP-44]_ for mutable items.
 announce_signed_peer
 --------------------
 
-Announce a peer with a given Ed25519 public key over some info hash. 
+Announce a peer with a given secp256k1 (BIP340 x-only) public key over some info hash. 
 The query has six arguments:
 
 - ``id``: 20-byte node ID of the querying node
 - ``info_hash``: 20-byte infohash of the target torrent
 - ``token``: opaque token received from a previous ``get_peers`` or ``get_signed_peers`` query to the same node
-- ``k``: 32-byte Ed25519 public key representing the peer's identity
-- ``sig``: 64-byte Ed25519 signature
+- ``k``: 32-byte secp256k1 (BIP340 x-only) public key representing the peer's identity
+- ``sig``: 64-byte secp256k1 (BIP340) signature
 - ``t``: 64-bit signed integer representing Unix time in microseconds
 
 The signature must be computed over the concatenation of the ``info_hash`` (20 bytes) and ``t`` (big-endian 64-bit integer 8 bytes). 
@@ -67,8 +67,8 @@ If verification fails, the node should respond with a protocol error (error code
   arguments:  {"id" : "<querying nodes id>",
     "info_hash" : "<20-byte infohash of target torrent>",
     "token" : "<opaque token>",
-    "k" : "<32-byte Ed25519 public key>",
-    "sig" : "<64-byte Ed25519 signature>",
+    "k" : "<32-byte secp256k1 (BIP340 x-only) public key>",
+    "sig" : "<64-byte secp256k1 (BIP340) signature>",
     "t" : <Unix time in microseconds>}
 
   response: {"id" : "<queried nodes id>"}
@@ -89,9 +89,9 @@ If the queried node has signed peer announcements for the infohash,
 they are returned in a key ``peers`` as a list of strings, 
 each is encoded as a 104 bytes string with the following structure:
 
-- (32 bytes): Ed25519 public key
+- (32 bytes): secp256k1 (BIP340 x-only) public key
 - (8 bytes): Unix timestamp in microseconds, big-endian 64-bit integer
-- (64 bytes): Ed25519 signature
+- (64 bytes): secp256k1 (BIP340) signature
 
 The signature is computed over the concatenation of the infohash (20bytes) and timestamp (8 bytes) as described above.
 
@@ -138,7 +138,7 @@ means that any node with ``v`` starts with ``[82, 83]`` and ends with ``[0, 6]``
 higher, should be added to the signed peers routing table.
 
 The first implementation supporting this BEP uses version ``[82, 83, 0, 6]``
-("RS" version 06) and is available at https://github.com/nuhvi/mainline.
+("RS" version 06) and is available at https://github.com/fiatjaf/nostrline.
 
 A bootstrapping node supporting this proposal is running at ``relay.pkarr.org:6881``.
 
@@ -165,7 +165,7 @@ The 45-second timestamp window provides reasonable clock skew tolerance
 while limiting the potential for replay attacks. Implementations should
 reject announcements with timestamps outside this window.
 
-Nodes must verify Ed25519 signatures before storing announcements to
+Nodes must verify secp256k1 (BIP340) signatures before storing announcements to
 prevent malicious peers from announcing arbitrary public keys.
 
 

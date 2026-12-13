@@ -60,7 +60,7 @@ impl Actor {
             .collect();
 
         let address = socket.local_addr();
-        info!(?address, "Mainline DHT started");
+        info!(?address, "Nostrline DHT started");
 
         Ok(Actor {
             socket,
@@ -447,7 +447,7 @@ pub(crate) fn run(config: Config, receiver: &Receiver<ActorMessage>) {
                     },
                     Err(TryRecvError::Disconnected) => {
                         // Node was dropped, kill this thread.
-                        tracing::debug!("dht::Dht's actor thread was shutdown after Drop.");
+                        tracing::debug!("nostrline::Dht's actor thread was shutdown after Drop.");
                         break;
                     }
                     Err(TryRecvError::Empty) => {

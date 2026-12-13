@@ -12,8 +12,8 @@ use std::env;
 use std::thread;
 use std::time::Duration;
 
-use dht::{Dht, Id, MutableItem, SigningKey};
 use eyre::{eyre, Result};
+use nostrline::{Dht, Id, MutableItem, SigningKey};
 
 fn bootstrap_nodes() -> Result<Vec<String>> {
     let raw = env::var("SECP256K1_DHT_BOOTSTRAP").map_err(|_| {

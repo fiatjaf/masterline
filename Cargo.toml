@@ -1,13 +1,13 @@
 [package]
-name = "dht"
+name = "nostrline"
 version = "8.0.0"
 authors = ["nuh.dev"]
 edition = "2021"
-description = "Simple, robust, BitTorrent's Mainline DHT implementation"
+description = "A DHT like BitTorrent Mainline, but with secp256k1/Nostr keys"
 license = "MIT"
-keywords = ["bittorrent", "torrent", "dht", "kademlia", "mainline"]
+keywords = ["dht", "kademlia", "nostr", "secp256k1", "nostrline"]
 categories = ["network-programming"]
-repository = "https://github.com/nuhvi/mainline"
+repository = "https://github.com/fiatjaf/nostrline"
 exclude = ["/docs/*", "/examples/*", "/beps/*"]
 
 [dependencies]

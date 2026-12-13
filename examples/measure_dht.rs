@@ -1,7 +1,7 @@
 //! Estimates the DHT size by sampling random lookup queries.
 
-use dht::{Dht, Id};
 use eyre::Result;
+use nostrline::{Dht, Id};
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()

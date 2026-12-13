@@ -1,4 +1,4 @@
-//! Dht node.
+//! Nostrline DHT node.
 
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::thread;
@@ -42,7 +42,7 @@ fn put_error_to_query_error(error: PutError) -> PutQueryError {
     }
 }
 
-/// Mainline Dht node.
+/// Nostrline DHT node.
 #[derive(Debug, Clone)]
 pub struct Dht(pub(crate) Sender<ActorMessage>);
 
@@ -159,7 +159,7 @@ impl Dht {
     /// # Examples
     ///
     /// ```no_run
-    /// use dht::{Config, Dht};
+    /// use nostrline::{Config, Dht};
     ///
     /// let dht = Dht::new(Config::default()).unwrap();
     /// let _ = dht.info();
@@ -188,7 +188,7 @@ impl Dht {
         let (sender, receiver) = flume::unbounded();
 
         thread::Builder::new()
-            .name("Mainline Dht actor thread".to_string())
+            .name("Nostrline DHT actor thread".to_string())
             .spawn(move || crate::actor::run(config, &receiver))?;
 
         let (tx, rx) = flume::bounded(1);
@@ -242,7 +242,7 @@ impl Dht {
     /// # Examples
     ///
     /// ```no_run
-    /// use dht::{Dht, Info};
+    /// use nostrline::{Dht, Info};
     ///
     /// let dht = Dht::client().unwrap();
     /// let info: Info = dht.info();
@@ -366,7 +366,7 @@ impl Dht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/Nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
     ///
     /// # Errors
     ///
@@ -411,7 +411,7 @@ impl Dht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/Nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
     pub fn get_signed_peers(&self, info_hash: Id) -> impl Iterator<Item = Vec<SignedAnnounce>> {
         let (tx, rx) = flume::unbounded::<Vec<SignedAnnounce>>();
         self.send(ActorMessage::Get(
@@ -513,7 +513,7 @@ impl Dht {
     ///
     /// # Lost Update Problem
     ///
-    /// As the mainline DHT is a distributed system, it is vulnerable to
+    /// As the nostrline DHT is a distributed system, it is vulnerable to
     /// [Write–write conflict](https://en.wikipedia.org/wiki/Write-write_conflict).
     ///
     /// ## Read first
@@ -523,7 +523,7 @@ impl Dht {
     /// following example shows:
     ///
     ///```rust
-    /// use dht::{Dht, MutableItem, SigningKey, Testnet};
+    /// use nostrline::{Dht, MutableItem, SigningKey, Testnet};
     ///
     /// let testnet = Testnet::new(3).unwrap();
     /// let dht = Dht::builder().bootstrap(&testnet.bootstrap).build().unwrap();
@@ -584,7 +584,7 @@ impl Dht {
     /// [`PutRequestSpecific::target`]. This is also useful to circumvent
     /// [extreme vertical sybil attacks][sybil].
     ///
-    /// [sybil]: https://github.com/nuhvi/mainline/blob/main/docs/censorship-resistance.md
+    /// [sybil]: https://github.com/fiatjaf/nostrline/blob/main/docs/censorship-resistance.md
     #[must_use]
     pub fn get_closest_nodes(&self, target: Id) -> Box<[Node]> {
         let (tx, rx) = flume::unbounded::<Box<[Node]>>();
@@ -617,7 +617,7 @@ impl Dht {
     /// # Examples
     ///
     /// ```no_run
-    /// use dht::{Dht, PutImmutableRequestArguments, PutRequestSpecific};
+    /// use nostrline::{Dht, PutImmutableRequestArguments, PutRequestSpecific};
     ///
     /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
     /// let dht = Dht::client()?;

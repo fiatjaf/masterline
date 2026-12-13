@@ -4,9 +4,9 @@ use std::convert::TryFrom;
 use std::time::Instant;
 
 use clap::Parser;
-use dht::{Dht, MutableItem};
 use eyre::{eyre, Result};
 use k256::schnorr::VerifyingKey;
+use nostrline::{Dht, MutableItem};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

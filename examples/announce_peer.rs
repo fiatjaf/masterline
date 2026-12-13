@@ -7,8 +7,8 @@ use std::str::FromStr;
 use std::time::Instant;
 
 use clap::Parser;
-use dht::{Dht, Id};
 use eyre::Result;
+use nostrline::{Dht, Id};
 
 /// Command-line arguments for the announcement tool.
 #[derive(Parser)]

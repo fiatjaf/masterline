@@ -10,12 +10,12 @@
 //!
 //! ## Why Run This Example?
 //!
-//! - **Educational Purpose**: To understand how the methods of the `mainline` crate can be applied
+//! - **Educational Purpose**: To understand how the methods of the `nostrline` crate can be applied
 //!   to estimate the size of a DHT or other distributed systems without any implicit assumption of
 //!   node id distributions.
 //!
 //! - **Alternative Estimation Method**: While there are more time and data-efficient methods
-//!   to measure mainline DHT size (see `measure_dht.rs`), this example provides an alternative
+//!   to measure nostrline DHT size (see `measure_dht.rs`), this example provides an alternative
 //!   approach that might be useful in certain scenarios or for comparison purposes.
 //!
 //! - **Practical Application**: For developers and researchers working with DHTs who are
@@ -46,8 +46,8 @@
 //!   for large-scale or time-sensitive applications.
 
 use dashmap::DashSet;
-use dht::{Dht, Id};
 use eyre::Result;
+use nostrline::{Dht, Id};
 use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use tracing::{debug, info};

@@ -4,7 +4,7 @@ use crate::{DhtSizeEstimate, Id};
 
 use super::Actor;
 
-/// Information and statistics about this mainline node.
+/// Information and statistics about this nostrline node.
 #[derive(Debug, Clone)]
 pub struct Info {
     id: Id,
@@ -86,7 +86,7 @@ impl Info {
 
     /// Return the estimated DHT size and the standard deviation of the estimate.
     ///
-    /// [Read more](https://github.com/nuhvi/mainline/blob/main/docs/dht_size_estimate.md)
+    /// [Read more](https://github.com/fiatjaf/nostrline/blob/main/docs/dht_size_estimate.md)
     #[must_use]
     pub fn dht_size_estimate(&self) -> DhtSizeEstimate {
         self.dht_size_estimate

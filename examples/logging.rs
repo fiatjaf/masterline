@@ -2,8 +2,8 @@
 //! long-running server node.
 
 use colored::{ColoredString, Colorize};
-use dht::Dht;
 use eyre::Result;
+use nostrline::Dht;
 use std::fmt::Write;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

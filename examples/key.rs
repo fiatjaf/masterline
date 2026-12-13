@@ -11,8 +11,8 @@
 use std::convert::TryFrom;
 
 use clap::{Parser, Subcommand};
-use dht::SigningKey;
 use eyre::{eyre, Result};
+use nostrline::SigningKey;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

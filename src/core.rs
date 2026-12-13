@@ -63,7 +63,7 @@ pub(crate) struct Core {
     /// Closest nodes to this node
     pub routing_table: RoutingTable,
     /// Closest nodes to this node that support the signed peers
-    /// [BEP_????](https://github.com/Nuhvi/mainline/blob/main/beps/bep_signed_peers.rst) proposal.
+    /// [BEP_????](https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst) proposal.
     pub signed_peers_routing_table: RoutingTable,
 
     /// Closest responding nodes to specific target

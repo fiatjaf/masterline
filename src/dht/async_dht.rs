@@ -174,7 +174,7 @@ impl AsyncDht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/Nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
     ///
     /// # Errors
     ///
@@ -220,7 +220,7 @@ impl AsyncDht {
     ///
     /// Read [BEP_????][bep] for more information.
     ///
-    /// [bep]: https://github.com/Nuhvi/mainline/blob/main/beps/bep_signed_peers.rst
+    /// [bep]: https://github.com/fiatjaf/nostrline/blob/main/beps/bep_signed_peers.rst
     #[must_use]
     pub fn get_signed_peers(&self, info_hash: Id) -> GetStream<Vec<SignedAnnounce>> {
         let (tx, rx) = flume::unbounded::<Vec<SignedAnnounce>>();
@@ -324,7 +324,7 @@ impl AsyncDht {
     ///
     /// # Lost Update Problem
     ///
-    /// As the mainline DHT is a distributed system, it is vulnerable to
+    /// As the nostrline DHT is a distributed system, it is vulnerable to
     /// [Write–write conflict](https://en.wikipedia.org/wiki/Write-write_conflict).
     ///
     /// ## Read first
@@ -334,7 +334,7 @@ impl AsyncDht {
     /// following example shows:
     ///
     ///```rust
-    /// use dht::{Dht, MutableItem, SigningKey, Testnet};
+    /// use nostrline::{Dht, MutableItem, SigningKey, Testnet};
     ///
     /// # use eyre::Result;
     /// # fn main() -> Result<()> {
@@ -405,7 +405,7 @@ impl AsyncDht {
     /// [`PutRequestSpecific::target`]. This is also useful to circumvent
     /// [extreme vertical sybil attacks][sybil].
     ///
-    /// [sybil]: https://github.com/nuhvi/mainline/blob/main/docs/censorship-resistance.md
+    /// [sybil]: https://github.com/fiatjaf/nostrline/blob/main/docs/censorship-resistance.md
     pub async fn get_closest_nodes(&self, target: Id) -> Box<[Node]> {
         let (tx, rx) = flume::unbounded::<Box<[Node]>>();
         self.send(ActorMessage::Get(

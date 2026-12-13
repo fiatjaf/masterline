@@ -3,8 +3,8 @@
 use std::time::Instant;
 
 use clap::Parser;
-use dht::Dht;
 use eyre::Result;
+use nostrline::Dht;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

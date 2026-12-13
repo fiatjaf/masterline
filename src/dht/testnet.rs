@@ -1,6 +1,6 @@
 use super::Dht;
 
-/// Create a testnet of Dht nodes to run tests against instead of the real mainline network.
+/// Create a testnet of Dht nodes to run tests against instead of the real nostrline network.
 #[derive(Debug)]
 pub struct Testnet {
     /// bootstrapping nodes for this testnet.

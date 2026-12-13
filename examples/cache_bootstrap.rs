@@ -8,8 +8,8 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
-use dht::Dht;
 use eyre::{Result, WrapErr};
+use nostrline::Dht;
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()

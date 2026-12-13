@@ -4,8 +4,8 @@ use std::convert::TryFrom;
 use std::time::Instant;
 
 use clap::Parser;
-use dht::{Dht, MutableItem, SigningKey};
 use eyre::{eyre, Result};
+use nostrline::{Dht, MutableItem, SigningKey};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]

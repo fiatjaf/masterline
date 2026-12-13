@@ -2,8 +2,8 @@
 
 use std::net::SocketAddrV4;
 
-use dht::{Dht, RequestFilter, RequestSpecific, ServerSettings};
 use eyre::Result;
+use nostrline::{Dht, RequestFilter, RequestSpecific, ServerSettings};
 
 #[derive(Debug, Default, Clone)]
 struct Filter;
