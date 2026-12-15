@@ -1,7 +1,7 @@
 use std::net::Ipv4Addr;
 
 pub(crate) const DEFAULT_BOOTSTRAP_NODES: [&str; 2] =
-    ["njump.me:6881", "cantillon.fiatjaf.com:6881"];
+    ["direct.njump.me:6881", "cantillon.fiatjaf.com:6881"];
 
 use crate::ServerSettings;
 
@@ -10,7 +10,7 @@ use crate::ServerSettings;
 pub struct Config {
     /// The bootstrap nodes.
     ///
-    /// Defaults to `njump.me:6881` and `cantillon.fiatjaf.com:6881`.
+    /// Defaults to `direct.njump.me:6881` and `cantillon.fiatjaf.com:6881`.
     pub bootstrap: Vec<String>,
     /// The explicit port to listen on.
     ///
